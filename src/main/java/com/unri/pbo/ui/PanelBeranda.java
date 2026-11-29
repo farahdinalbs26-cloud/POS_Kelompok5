@@ -3,18 +3,84 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package com.unri.pbo.ui;
-
+import com.unri.pbo.model.Beranda;
+import java.awt.Color;
+import java.awt.Font;
+import java.sql.SQLException;
+import java.text.NumberFormat;
+import java.util.Locale;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 /**
  *
  * @author Strgirlezz
  */
 public class PanelBeranda extends javax.swing.JPanel {
+private final Beranda dashboardModel = new Beranda();
+    private final JLabel lblValProduk = new JLabel("0");
+    private final JLabel lblValPenjualan = new JLabel("Rp 0");
+    private final JLabel lblValStokMenipis = new JLabel("0");
 
-    /**
-     * Creates new form PanelBeranda
-     */
     public PanelBeranda() {
         initComponents();
+        siapkanKartuStatistik();
+        refreshData();
+    }
+
+    private void siapkanKartuStatistik() {
+        Font fontJudul = new Font("Segoe UI", Font.PLAIN, 12);
+        Font fontAngka = new Font("Segoe UI", Font.BOLD, 20);
+        Color warnaHijau = new Color(21, 94, 73);
+        Color warnaMerah = new Color(185, 28, 28);
+        java.awt.Dimension ukuranKartu = new java.awt.Dimension(195, 85);
+
+        jLabel2.setFont(fontJudul);
+        jLabel3.setFont(fontJudul);
+        jLabel4.setFont(fontJudul);
+
+        // Kartu 1: Total Produk
+        jPanel1.setLayout(null);
+        jPanel1.setPreferredSize(ukuranKartu);
+        jLabel2.setBounds(15, 12, 165, 20);
+        lblValProduk.setFont(fontAngka);
+        lblValProduk.setForeground(warnaHijau);
+        lblValProduk.setBounds(15, 38, 165, 30);
+        jPanel1.add(lblValProduk);
+
+        // Kartu 2: Total Penjualan
+        jPanel2.setLayout(null);
+        jPanel2.setPreferredSize(ukuranKartu);
+        jLabel3.setBounds(15, 12, 165, 20);
+        lblValPenjualan.setFont(fontAngka);
+        lblValPenjualan.setForeground(warnaHijau);
+        lblValPenjualan.setBounds(15, 38, 165, 30);
+        jPanel2.add(lblValPenjualan);
+
+        // Kartu 3: Stok Menipis
+        jPanel3.setLayout(null);
+        jPanel3.setPreferredSize(ukuranKartu);
+        jLabel4.setBounds(15, 12, 165, 20);
+        lblValStokMenipis.setFont(fontAngka);
+        lblValStokMenipis.setForeground(warnaMerah);
+        lblValStokMenipis.setBounds(15, 38, 165, 30);
+        jPanel3.add(lblValStokMenipis);
+    }
+
+    public final void refreshData() {
+        try {
+            int totalProduk = dashboardModel.getTotalProduk();
+            double totalPenjualan = dashboardModel.getTotalPenjualan();
+            int stokMenipis = dashboardModel.getStokMenipis();
+
+            NumberFormat formatRp = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+            formatRp.setMaximumFractionDigits(0);
+
+            lblValProduk.setText(totalProduk + " Item");
+            lblValPenjualan.setText(formatRp.format(totalPenjualan));
+            lblValStokMenipis.setText(stokMenipis + " Item");
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat ringkasan dashboard: " + e.getMessage());
+        }
     }
 
     /**

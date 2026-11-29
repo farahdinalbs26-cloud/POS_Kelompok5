@@ -3,30 +3,72 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package com.unri.pbo.ui;
-
+import com.unri.pbo.model.Pembelian;
+import com.unri.pbo.model.Restock;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import javax.swing.JComboBox;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
 /**
  *
  * @author falis
  */
 public class PanelPembelian extends javax.swing.JPanel {
+        private final Pembelian pembelianModel = new Pembelian();
+    private final Restock restockModel = new Restock();
+    private final DefaultTableModel modelDetail;
+    private Map<String, Double> mapProdukHarga;
 
-    /**
-     * Creates new form PanelPembelian
-     */
     public PanelPembelian() {
         initComponents();
-        initTanggalField();
+        jLabel2.setText("No. Pembelian");
+        jLabel3.setText("Nama Supplier");
+        jTextField1.setEditable(false);
+        jTextField2.setEditable(false);
+
+        modelDetail = new DefaultTableModel(
+            new String[]{"No", "Produk", "Harga Beli", "Jumlah", "Subtotal"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        jTable1.setModel(modelDetail);
+        jButton3.addActionListener(this::jButton3ActionPerformed);
+
+        refreshForm();
     }
-    private void initTanggalField() {
-    try {
-        javax.swing.text.MaskFormatter dateMask = new javax.swing.text.MaskFormatter("##/##/####");
-        dateMask.setPlaceholderCharacter('_');
-        dateMask.install(jFormattedTextField1);
-    } catch (java.text.ParseException e) {
-        javax.swing.JOptionPane.showMessageDialog(this, "Format tanggal error: " + e.getMessage());
+
+    public final void refreshForm() {
+        jTextField1.setText(pembelianModel.generateIdPembelian());
+        jFormattedTextField1.setText(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        jComboBox1.removeAllItems();
+        try {
+            mapProdukHarga = restockModel.getDaftarProdukHarga();
+            for (String sup : restockModel.getDaftarSupplier()) {
+                jComboBox1.addItem(sup);
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat data: " + e.getMessage());
+        }
+        hitungTotal();
     }
-}
-   
+
+    private void hitungTotal() {
+        double total = 0;
+        for (int i = 0; i < modelDetail.getRowCount(); i++) {
+            total += Double.parseDouble(modelDetail.getValueAt(i, 4).toString());
+        }
+        jTextField2.setText(String.format("%.0f", total));
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -55,11 +97,11 @@ public class PanelPembelian extends javax.swing.JPanel {
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jLabel1.setText("Data Pembelian");
 
-        jLabel2.setText("No. Penjulan");
+        jLabel2.setText("No. Pembelian");
 
         jTextField1.addActionListener(this::jTextField1ActionPerformed);
 
-        jLabel3.setText("Nama Pelanggan");
+        jLabel3.setText("Nama Supplier");
 
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
 
@@ -99,6 +141,7 @@ public class PanelPembelian extends javax.swing.JPanel {
         jButton2.addActionListener(this::jButton2ActionPerformed);
 
         jButton3.setText("Simpan");
+        jButton3.addActionListener(this::jButton3ActionPerformed);
 
         jLabel5.setText("Total");
 
@@ -126,7 +169,7 @@ public class PanelPembelian extends javax.swing.JPanel {
                         .addComponent(jLabel4)
                         .addGap(18, 18, 18)
                         .addComponent(jFormattedTextField1, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(242, Short.MAX_VALUE))
+                .addContainerGap(231, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addGroup(layout.createSequentialGroup()
@@ -179,20 +222,108 @@ public class PanelPembelian extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField1ActionPerformed
-        // TODO add your handling code here:
+        //GEN-LAST:event_jTextField1ActionPerformed
     }//GEN-LAST:event_jTextField1ActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
+
+            if (mapProdukHarga == null || mapProdukHarga.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Data produk kosong!");
+            return;
+        }
+
+        JComboBox<String> cmbProduk = new JComboBox<>(mapProdukHarga.keySet().toArray(new String[0]));
+        JTextField txtHarga = new JTextField(String.format("%.0f", mapProdukHarga.get(cmbProduk.getSelectedItem().toString())));
+        JTextField txtJumlah = new JTextField("1");
+
+        cmbProduk.addActionListener(e -> {
+            String sel = cmbProduk.getSelectedItem().toString();
+            txtHarga.setText(String.format("%.0f", mapProdukHarga.get(sel)));
+        });
+
+        JPanel panelInput = new JPanel(new java.awt.GridLayout(3, 2, 8, 8));
+        panelInput.add(new javax.swing.JLabel("Pilih Produk:"));
+        panelInput.add(cmbProduk);
+        panelInput.add(new javax.swing.JLabel("Harga Beli:"));
+        panelInput.add(txtHarga);
+        panelInput.add(new javax.swing.JLabel("Jumlah Beli:"));
+        panelInput.add(txtJumlah);
+
+        int res = JOptionPane.showConfirmDialog(this, panelInput, "Tambah Item Pembelian", JOptionPane.OK_CANCEL_OPTION);
+        if (res != JOptionPane.OK_OPTION) return;
+
+        try {
+            double harga = Double.parseDouble(txtHarga.getText().trim());
+            int jumlah = Integer.parseInt(txtJumlah.getText().trim());
+            if (harga <= 0 || jumlah <= 0) throw new NumberFormatException();
+
+            double subtotal = harga * jumlah;
+            int no = modelDetail.getRowCount() + 1;
+            modelDetail.addRow(new Object[]{
+                no,
+                cmbProduk.getSelectedItem().toString(),
+                String.format("%.0f", harga),
+                jumlah,
+                String.format("%.0f", subtotal)
+            });
+            hitungTotal();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Harga dan Jumlah harus berupa angka valid!");
+        
+       }
+
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
-        // TODO add your handling code here:
+       int row = jTable1.getSelectedRow();
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih baris item yang ingin dihapus!");
+            return;
+        }
+        modelDetail.removeRow(row);
+        for (int i = 0; i < modelDetail.getRowCount(); i++) {
+            modelDetail.setValueAt(i + 1, i, 0);
+        }
+        hitungTotal();
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jTextField2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField2ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_jTextField2ActionPerformed
+
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+     if (jComboBox1.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(this, "Pilih Supplier terlebih dahulu!");
+            return;
+        }
+        if (modelDetail.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Tambahkan minimal 1 item barang ke tabel detail pembelian!");
+            return;
+        }
+
+        String idPembelian = jTextField1.getText().trim();
+        String idSupplier = jComboBox1.getSelectedItem().toString().split(" - ")[0].trim();
+        double totalKeseluruhan = Double.parseDouble(jTextField2.getText().trim());
+
+        List<Object[]> items = new ArrayList<>();
+        for (int i = 0; i < modelDetail.getRowCount(); i++) {
+            String idProduk = modelDetail.getValueAt(i, 1).toString().split(" - ")[0].trim();
+            double harga = Double.parseDouble(modelDetail.getValueAt(i, 2).toString());
+            int jumlah = Integer.parseInt(modelDetail.getValueAt(i, 3).toString());
+            double subtotal = Double.parseDouble(modelDetail.getValueAt(i, 4).toString());
+            items.add(new Object[]{idProduk, harga, jumlah, subtotal});
+        }
+
+        try {
+            String idTersimpan = pembelianModel.simpanTransaksiPembelian(idSupplier, totalKeseluruhan, items);
+            JOptionPane.showMessageDialog(this, "Transaksi Pembelian (" + idTersimpan + ") berhasil disimpan & stok bertambah!");
+            modelDetail.setRowCount(0);
+            refreshForm();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan pembelian: " + e.getMessage());
+        }
+   
+    }//GEN-LAST:event_jButton3ActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

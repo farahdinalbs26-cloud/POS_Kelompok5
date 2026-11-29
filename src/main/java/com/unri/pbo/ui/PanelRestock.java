@@ -3,12 +3,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package com.unri.pbo.ui;
-import com.unri.pbo.config.DatabaseConnection;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import com.unri.pbo.model.Restock;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JOptionPane;
@@ -20,19 +16,14 @@ import javax.swing.table.DefaultTableModel;
  * @author FARRAS ZAHY
  */
 public class PanelRestock extends javax.swing.JPanel {
-
-    /**
-     * Creates new form PanelRestock
-     */
- 
+    private final Restock restockModel = new Restock();
     private final Map<String, Double> mapHargaBeli = new HashMap<>();
-    private DefaultTableModel modelTabel;
+    private final DefaultTableModel modelTabel;
 
     public PanelRestock() {
         initComponents();
         jSpinner1.setModel(new SpinnerNumberModel(1, 1, 10000, 1));
-        
-        // Rapikan typo label & kolom tabel
+
         jLabel2.setText("Supplier");
         modelTabel = new DefaultTableModel(
             new String[]{"No", "Nama Produk", "Jumlah", "Supplier", "Harga"}, 0
@@ -44,67 +35,34 @@ public class PanelRestock extends javax.swing.JPanel {
         };
         jTable1.setModel(modelTabel);
 
-        muatComboProduk();
-        muatComboSupplier();
+        refreshDropdown();
 
-        // Otomatis isi kolom Harga saat Produk dipilih
         jComboBox1.addActionListener(e -> isiHargaOtomatis());
         isiHargaOtomatis();
     }
 
-    private void muatComboProduk() {
+    public final void refreshDropdown() {
         jComboBox1.removeAllItems();
-        mapHargaBeli.clear();
-        String sql = "SELECT id_produk, nama_produk, harga_beli FROM produk ORDER BY id_produk ASC";
-        try (Connection conn = DatabaseConnection.getConnection();
-             Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-
-            while (rs.next()) {
-                String item = rs.getString("id_produk") + " - " + rs.getString("nama_produk");
-                jComboBox1.addItem(item);
-                mapHargaBeli.put(item, rs.getDouble("harga_beli"));
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Gagal memuat produk: " + e.getMessage());
-        }
-    }
-
-    private void muatComboSupplier() {
         jComboBox2.removeAllItems();
-        String sql = "SELECT id_supplier, nama_perusahaan FROM supplier ORDER BY id_supplier ASC";
-        try (Connection conn = DatabaseConnection.getConnection();
-             Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-
-            while (rs.next()) {
-                String item = rs.getString("id_supplier") + " - " + rs.getString("nama_perusahaan");
-                jComboBox2.addItem(item);
+        mapHargaBeli.clear();
+        try {
+            mapHargaBeli.putAll(restockModel.getDaftarProdukHarga());
+            for (String item : mapHargaBeli.keySet()) {
+                jComboBox1.addItem(item);
+            }
+            for (String sup : restockModel.getDaftarSupplier()) {
+                jComboBox2.addItem(sup);
             }
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Gagal memuat supplier: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Gagal memuat data: " + e.getMessage());
         }
     }
 
     private void isiHargaOtomatis() {
         Object selected = jComboBox1.getSelectedItem();
         if (selected != null && mapHargaBeli.containsKey(selected.toString())) {
-            double harga = mapHargaBeli.get(selected.toString());
-            jTextField1.setText(String.format("%.0f", harga));
+            jTextField1.setText(String.format("%.0f", mapHargaBeli.get(selected.toString())));
         }
-    }
-
-    private String generateIdPembelian(Connection conn) throws SQLException {
-        String sql = "SELECT id_pembelian FROM pembelian ORDER BY id_pembelian DESC LIMIT 1";
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
-            if (rs.next() && rs.getString("id_pembelian") != null) {
-                String lastId = rs.getString("id_pembelian");
-                int num = Integer.parseInt(lastId.replaceAll("[^0-9]", "")) + 1;
-                return String.format("PB%03d", num);
-            }
-        } catch (Exception ignored) {}
-        return "PB001";
     }
 
     private void bersihkan() {
@@ -114,6 +72,7 @@ public class PanelRestock extends javax.swing.JPanel {
         isiHargaOtomatis();
         jTable1.clearSelection();
     }
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -296,7 +255,7 @@ public class PanelRestock extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-    if (jComboBox1.getSelectedItem() == null || jComboBox2.getSelectedItem() == null) {
+  if (jComboBox1.getSelectedItem() == null || jComboBox2.getSelectedItem() == null) {
             JOptionPane.showMessageDialog(this, "Pastikan data Produk dan Supplier sudah tersedia!");
             return;
         }
@@ -311,11 +270,6 @@ public class PanelRestock extends javax.swing.JPanel {
         }
 
         int jumlah = (Integer) jSpinner1.getValue();
-        if (jumlah <= 0) {
-            JOptionPane.showMessageDialog(this, "Jumlah restock minimal 1!");
-            return;
-        }
-
         String produkItem = jComboBox1.getSelectedItem().toString();
         String supplierItem = jComboBox2.getSelectedItem().toString();
 
@@ -323,33 +277,10 @@ public class PanelRestock extends javax.swing.JPanel {
         String namaProduk = produkItem.split(" - ", 2)[1].trim();
         String idSupplier = supplierItem.split(" - ")[0].trim();
         String namaSupplier = supplierItem.split(" - ", 2)[1].trim();
-        double total = harga * jumlah;
 
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            conn.setAutoCommit(false);
+        try {
+            restockModel.simpanRestock(idProduk, idSupplier, jumlah, harga);
 
-            // 1. Update stok & harga_beli di tabel produk
-            String sqlStok = "UPDATE produk SET stok = stok + ?, harga_beli = ? WHERE id_produk = ?";
-            try (PreparedStatement psStok = conn.prepareStatement(sqlStok)) {
-                psStok.setInt(1, jumlah);
-                psStok.setDouble(2, harga);
-                psStok.setString(3, idProduk);
-                psStok.executeUpdate();
-            }
-
-            // 2. Catat transaksi ke tabel pembelian
-            String idPembelian = generateIdPembelian(conn);
-            String sqlBeli = "INSERT INTO pembelian (id_pembelian, tanggal, id_supplier, total, status) VALUES (?, CURDATE(), ?, ?, 'Selesai')";
-            try (PreparedStatement psBeli = conn.prepareStatement(sqlBeli)) {
-                psBeli.setString(1, idPembelian);
-                psBeli.setString(2, idSupplier);
-                psBeli.setDouble(3, total);
-                psBeli.executeUpdate();
-            }
-
-            conn.commit();
-
-            // 3. Tampilkan ke tabel kanan
             int no = modelTabel.getRowCount() + 1;
             modelTabel.addRow(new Object[]{
                 no,
@@ -366,6 +297,7 @@ public class PanelRestock extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Gagal menyimpan restock: " + e.getMessage());
         }
     
+    
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton2ActionPerformed
@@ -373,7 +305,7 @@ public class PanelRestock extends javax.swing.JPanel {
     }//GEN-LAST:event_jButton2ActionPerformed
 
     private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
-        int row = jTable1.getSelectedRow();
+   int row = jTable1.getSelectedRow();
         if (row == -1) {
             JOptionPane.showMessageDialog(this, "Pilih data pada tabel yang ingin dihapus!");
             return;
@@ -391,14 +323,8 @@ public class PanelRestock extends javax.swing.JPanel {
         );
         if (konfirmasi != JOptionPane.YES_OPTION) return;
 
-        String sql = "UPDATE produk SET stok = GREATEST(0, stok - ?) WHERE id_produk = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, jumlah);
-            ps.setString(2, idProduk);
-            ps.executeUpdate();
-
+        try {
+            restockModel.batalkanRestock(idProduk, jumlah);
             modelTabel.removeRow(row);
             for (int i = 0; i < modelTabel.getRowCount(); i++) {
                 modelTabel.setValueAt(i + 1, i, 0);
@@ -406,7 +332,7 @@ public class PanelRestock extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Item dihapus dan stok dikembalikan.");
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Gagal menghapus: " + e.getMessage());
-        }
+}
     }//GEN-LAST:event_jButton3ActionPerformed
 
 

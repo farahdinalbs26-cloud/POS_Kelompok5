@@ -59,7 +59,6 @@ public class PanelKasir extends javax.swing.JPanel {
         };
         jTable2.setModel(modelKeranjang);
 
-        jButton3.addActionListener(e -> editItemKeranjang());
 
         jComboBox3.addActionListener(e -> {
             String noFaktur = jTextField5.getText().trim();
@@ -153,31 +152,6 @@ public class PanelKasir extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Peringatan Stok", JOptionPane.WARNING_MESSAGE);
         }
     }
-
-    private void editItemKeranjang() {
-        int baris = jTable2.getSelectedRow();
-        if (baris == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih dulu baris barang di keranjang yang ingin diedit!");
-            return;
-        }
-
-        DetailPenjualan detail = transaksiAktif.getDaftarDetail().get(baris);
-        String input = JOptionPane.showInputDialog(this, "Masukkan jumlah (Qty) baru untuk " + detail.getProduk().getNamaProduk() + ":", detail.getJumlah());
-        if (input == null) return;
-
-        try {
-            int qtyBaru = Integer.parseInt(input.trim());
-            String namaKasir = jComboBox4.getSelectedItem() != null ? jComboBox4.getSelectedItem().toString() : "Kasir";
-
-            transaksiAktif.ubahDetail(detail.getProduk().getIdProduk(), qtyBaru, namaKasir, "Edit qty kasir");
-            refreshTabelKeranjang();
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Qty harus berupa angka!");
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal Edit", JOptionPane.WARNING_MESSAGE);
-        }
-    }
-
     private void hapusItemKeranjang() {
         int baris = jTable2.getSelectedRow();
         if (baris == -1) {
@@ -366,7 +340,6 @@ public class PanelKasir extends javax.swing.JPanel {
         jButton5 = new javax.swing.JButton();
         jComboBox1 = new javax.swing.JComboBox<>();
         jButton2 = new javax.swing.JButton();
-        jButton3 = new javax.swing.JButton();
         jButton4 = new javax.swing.JButton();
         jButton1 = new javax.swing.JButton();
         jPanel3 = new javax.swing.JPanel();
@@ -486,11 +459,6 @@ public class PanelKasir extends javax.swing.JPanel {
             }
         });
 
-        jButton3.setBackground(new java.awt.Color(0, 102, 51));
-        jButton3.setForeground(new java.awt.Color(255, 255, 255));
-        jButton3.setText("Edit");
-        jButton3.setBorder(null);
-
         jButton4.setBackground(new java.awt.Color(0, 102, 51));
         jButton4.setForeground(new java.awt.Color(255, 255, 255));
         jButton4.setText("Clear");
@@ -533,26 +501,23 @@ public class PanelKasir extends javax.swing.JPanel {
                             .addComponent(jTextField7))))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 85, Short.MAX_VALUE)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(jButton1, javax.swing.GroupLayout.DEFAULT_SIZE, 101, Short.MAX_VALUE)
                     .addComponent(jButton4, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 101, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(67, 67, 67))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel2Layout.createSequentialGroup()
-                        .addContainerGap()
+                        .addGap(31, 31, 31)
                         .addComponent(jButton1, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
                         .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
-                        .addComponent(jButton3, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
                         .addComponent(jButton4, javax.swing.GroupLayout.PREFERRED_SIZE, 23, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel2Layout.createSequentialGroup()
+                    .addGroup(jPanel2Layout.createSequentialGroup()
                         .addGap(17, 17, 17)
                         .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(jLabel10)
@@ -760,7 +725,6 @@ hapusItemKeranjang();
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton jButton1;
     private javax.swing.JButton jButton2;
-    private javax.swing.JButton jButton3;
     private javax.swing.JButton jButton4;
     private javax.swing.JButton jButton5;
     private javax.swing.JButton jButton6;
