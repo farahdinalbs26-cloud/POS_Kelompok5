@@ -55,7 +55,7 @@ public class dashboard extends javax.swing.JFrame {
         buttonGroup1.add(btnRiwayat);
         
 
-        tampilkanPanel(new PanelBeranda(), btnBeranda);
+        tampilkanPanel(panelBeranda, btnBeranda);
 
         this.setExtendedState(javax.swing.JFrame.MAXIMIZED_BOTH);
    }
@@ -363,7 +363,8 @@ tampilkanPanel(panelRestock, null);
     }//GEN-LAST:event_btnKasirActionPerformed
 
     private void btnBerandaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBerandaActionPerformed
-    tampilkanPanel(new PanelBeranda(), btnBeranda);         
+   panelBeranda.refreshData();
+    tampilkanPanel(panelBeranda, btnBeranda);      
     }//GEN-LAST:event_btnBerandaActionPerformed
 
     private void btnProduk1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProduk1ActionPerformed
@@ -384,11 +385,7 @@ tampilkanPanel(panelSupplier, null);
     }//GEN-LAST:event_menuSupllierActionPerformed
 
     private void jMenu1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jMenu1ActionPerformed
-    if (panelSupplier == null) {
-    panelSupplier = new PanelSupplier();
-}
-buttonGroup1.clearSelection();
-tampilkanPanel(panelSupplier, null);
+   // Submenu ditangani oleh menuPelanggan dan menuSupllier
     }//GEN-LAST:event_jMenu1ActionPerformed
 
     /**
